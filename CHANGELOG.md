@@ -10,6 +10,29 @@
 
 暂无。
 
+## [0.7.1] - 2026-11-29
+
+**稳定推荐版（Stable Release）**：经多阶段真机与桌面端实战压测验证、补齐全套回归测试与双平台 CI 校验的稳定维护版本，推荐所有 `v0.7.0` 及更早版本用户直接升级。
+
+### Fixed
+
+- **启动与宿主 Cordis 兼容**：修复真实 DSH Cordis Proxy 下直接读取未声明 `inject` 的 `ctx.version` 触发 `Error: cannot get property "version" without inject` 导致插件无法激活的问题（[src/plugin.js](src/plugin.js) 改用 `readHostVersion(ctx)` 兼容 `DSH_VERSION` / `ctx.get('version')`，集成测试 Fake Cordis 同步升级为严格 Proxy 守卫）。
+- **飞书高危审批与热配置生效（Windows / DSH 0.2.2+）**：
+  - 扩展 [src/remote/feishu/cards.js](src/remote/feishu/cards.js) 的 `HIGH_RISK_TOOL_RE`，补齐 Windows/Unix 真实高危工具名识别（`pwsh` / `pwsh_persistent` / `bash_persistent` / `write` / `write_file` / `edit` / `apply_patch`）；
+  - [src/remote/feishu/index.js](src/remote/feishu/index.js) 兼容读取 `request.displayReason?.zh ?? request.displayReason?.en ?? request.reason`；
+  - [src/plugin.js](src/plugin.js) 新增 `liveRawConfig()` 动态读取 `ctx.fiber.effectiveConfig`，修复在设置台保存 `highRiskApprovalPolicy: 'pin'` 或审批 PIN 后未重启 DSH 不立即生效的问题。
+- **桌面端门禁状态机与渲染彻底加固（G-01 / G-02 / G-03 / G-04）**：
+  - **G-01**：桌面 `preStep` 结算门禁（含 `0` 查看文档摘要）后，延迟至 `agent.whenIdle()` / `agent/status('idle')` 且等待 `drainScheduled()` 自动压缩完成后再调用 `agent.followup()` 唤醒下一轮，根治运行态吞掉唤醒信号导致的“压缩后假死、僵尸消息滞留队列”；
+  - **G-02**：监听 `session/event` 中的 `agent/inbox/spliced` 记录每条用户消息的入队时间戳，拦截入队时间早于 `ticket.createdAt` 的滞留旧消息，杜绝旧消息在新门禁创建后自动用裸数字秒批；
+  - **G-03**：[src/tools/gate.js](src/tools/gate.js) 在阶段与写文档授权门禁块中用空行隔离有序选项列表与 `- \`0\` 查看文档` 等元信息条目，消除 Markdown 渲染自动续编成 `4.` 并折叠成一行的问题；
+  - **G-04**：[src/tools/gate.js](src/tools/gate.js) 新增 `inferCustomOptionAction`，按自定义选项文案语义推导 `approve / revise / pause / skip / deny`，修复「打回修改」被硬编码下标误记为 `paused`。
+
+### Added
+
+- **生态兼容与文档（G-05）**：
+  - [src/modes/compact-bridge.js](src/modes/compact-bridge.js) 与 [src/gates/settler.js](src/gates/settler.js) 新增 `detectExternalCompactor`，自动探测外部增量上下文压缩插件 [`billion-context`](https://github.com/ranxianglei/billion-context)（`bili-native` / `acp` + `acp-cache` / `BILLION_CONTEXT_*`）并在门禁处自动让权压缩，零冲突共存；
+  - [README.md](README.md) 与 [README.en.md](README.en.md) 新增「推荐黄金搭档插件」说明，并将电脑端与手机飞书真机实拍重排为紧凑等高多列视图。
+
 ## [0.7.0] - 2026-11-28
 
 开源治理、安全边界与工业级工程质量全面加固版本：切换 **Apache-2.0** 协议、接入 DSH 宿主 `connection.requestRejection` HTTP 准入检查、落地飞书三档高危审批策略与提示词供应链 Tag 锁定，建立 Ubuntu/Windows × Node 22/24 严格 CI 与覆盖率门禁，并补齐面向开发者与 AI 代理的全套工程文档。
@@ -253,7 +276,8 @@
 - **按模式绑定默认模型与权限档位**。
 - **设置页**：模式胶囊切换、底层提示词编辑、模型与权限配置。
 
-[Unreleased]: https://github.com/MeZenith/dsh-flow/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/MeZenith/dsh-flow/compare/v0.7.1...HEAD
+[0.7.1]: https://github.com/MeZenith/dsh-flow/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/MeZenith/dsh-flow/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/MeZenith/dsh-flow/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/MeZenith/dsh-flow/compare/v0.5.1...v0.6.0
